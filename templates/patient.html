@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient {{ patient_id }} — Clinical Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f5f7fa; color: #333; }
+        .header { background: #2c3e50; color: white; padding: 20px 40px; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .back { color: #aaa; text-decoration: none; font-size: 13px; }
+        .back:hover { color: white; }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card { background: white; border-radius: 8px; padding: 24px;
+                margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .risk-score { font-size: 48px; font-weight: bold; 
+                      color: {% if risk > 0.6 %}#c0392b{% elif risk > 0.3 %}#d68910{% else %}#27ae60{% endif %}; }
+        .risk-label { font-size: 14px; color: #777; margin-top: 5px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        h2 { margin-top: 0; color: #2c3e50; font-size: 18px; }
+        .shap-row { display: flex; align-items: center; 
+                    margin-bottom: 10px; gap: 10px; }
+        .shap-label { width: 200px; font-size: 13px; }
+        .shap-bar-container { flex: 1; background: #eee; 
+                              border-radius: 4px; height: 20px; }
+        .shap-bar { height: 100%; border-radius: 4px; }
+        .positive { background: #e74c3c; }
+        .negative { background: #27ae60; }
+        .cf-row { padding: 10px 0; border-bottom: 1px solid #eee; 
+                  display: flex; justify-content: space-between; }
+        .cf-row:last-child { border-bottom: none; }
+        .decrease { color: #27ae60; font-weight: bold; }
+        .increase { color: #e74c3c; font-weight: bold; }
+        .protected-note { background: #eaf4fb; border-left: 4px solid #3498db;
+                         padding: 12px; border-radius: 4px; font-size: 13px; 
+                         margin-bottom: 15px; }
+        .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .feature-item { font-size: 13px; padding: 6px; 
+                        background: #f9f9f9; border-radius: 4px; }
+        .feature-item span { font-weight: bold; color: #2c3e50; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="/" class="back">← Back to Dashboard</a>
+        <h1>Patient #{{ patient_id }} — Detailed Analysis</h1>
+    </div>
+    <div class="container">
+
+        <!-- Risk Score -->
+        <div class="card">
+            <div class="risk-score">{{ risk }}</div>
+            <div class="risk-label">
+                Predicted mortality risk 
+                ({% if risk > 0.6 %}HIGH{% elif risk > 0.3 %}MEDIUM{% else %}LOW{% endif %})
+            </div>
+        </div>
+
+        <div class="grid">
+
+            <!-- SHAP Explanation -->
+            <div class="card">
+                <h2>🔍 Why this risk score?</h2>
+                <p style="font-size:13px; color:#777;">
+                    Features pushing risk up (red) or down (green)</p>
+                {% for item in shap_data %}
+                <div class="shap-row">
+                    <div class="shap-label">{{ item.feature }}</div>
+                    <div class="shap-bar-container">
+                        <div class="shap-bar {{ 'positive' if item.shap > 0 else 'negative' }}"
+                             style="width: {{ [item.shap|abs * 200, 100]|min }}%">
+                        </div>
+                    </div>
+                    <div style="font-size:12px; width:50px; text-align:right;">
+                        {{ item.shap }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Counterfactual -->
+            <div class="card">
+                <h2>💡 What could reduce this risk?</h2>
+                <div class="protected-note">
+                    🔒 <strong>Bias-free:</strong> Age and sex are locked.
+                    Only actionable clinical factors are shown.
+                </div>
+                <p style="font-size:13px; color:#777;">
+                    If these factors changed, risk would drop to 
+                    <strong>{{ cf_risk }}</strong></p>
+                {% for item in counterfactual %}
+                <div class="cf-row">
+                    <span>{{ item.feature }}</span>
+                    <span class="{{ item.direction }}">
+                        {{ '↓' if item.direction == 'decrease' else '↑' }}
+                        {{ item.direction }} ({{ item.delta }})
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <!-- Patient Features -->
+        <div class="card">
+            <h2>📋 Patient Features</h2>
+            <div class="feature-grid">
+                {% for key, value in features.items() %}
+                <div class="feature-item">
+                    {{ key }}: <span>{{ "%.3f"|format(value) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

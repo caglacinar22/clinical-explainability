@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinical Decision Support Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f5f7fa; color: #333; }
+        .header { background: #2c3e50; color: white; padding: 20px 40px; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .header p { margin: 5px 0 0; opacity: 0.7; font-size: 14px; }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card { background: white; border-radius: 8px; padding: 20px; 
+                margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .patient-row { display: flex; justify-content: space-between; 
+                       align-items: center; padding: 12px 0; 
+                       border-bottom: 1px solid #eee; }
+        .patient-row:last-child { border-bottom: none; }
+        .risk-badge { padding: 4px 12px; border-radius: 12px; 
+                      font-weight: bold; font-size: 14px; }
+        .high { background: #fde8e8; color: #c0392b; }
+        .medium { background: #fef9e7; color: #d68910; }
+        .low { background: #e8f8f0; color: #27ae60; }
+        .btn { background: #2c3e50; color: white; padding: 8px 16px; 
+               border-radius: 4px; text-decoration: none; font-size: 13px; }
+        .btn:hover { background: #34495e; }
+        h2 { margin-top: 0; color: #2c3e50; }
+        .subtitle { color: #777; font-size: 13px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 Clinical Decision Support Dashboard</h1>
+        <p>Fairness-aware risk prediction with bias-free counterfactual explanations</p>
+    </div>
+    <div class="container">
+        <div class="card">
+            <h2>High Risk Patients</h2>
+            <p class="subtitle">Sorted by predicted mortality risk. 
+               Click a patient to see explanation and counterfactual scenarios.</p>
+            {% for patient in patients %}
+            <div class="patient-row">
+                <div>
+                    <strong>Patient #{{ patient.id }}</strong>
+                    <span style="color:#777; font-size:13px; margin-left:10px;">
+                        Actual outcome: {{ "Died" if patient.actual == 1 else "Survived" }}
+                    </span>
+                </div>
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <span class="risk-badge 
+                        {{ 'high' if patient.risk > 0.6 else 'medium' if patient.risk > 0.3 else 'low' }}">
+                        Risk: {{ patient.risk }}
+                    </span>
+                    <a href="/patient/{{ patient.id }}" class="btn">View Details</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
